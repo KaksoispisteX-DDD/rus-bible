@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+
+# Path to your Russian Bible text file
+BIBLE="$HOME/bible_ru.txt"
+
+# If no arguments given → show help
+if [ $# -eq 0 ]; then
+    echo "Usage:"
+    echo "  bible BOOK"
+    echo "  bible BOOK CHAPTER"
+    echo "  bible BOOK CH:VERSE"
+    exit 1
+fi
+
+# Special command: list books
+if [ "$1" = "books" ]; then
+    cut -d' ' -f1 "$BIBLE" | uniq
+    exit
+fi
+
+# Special case: Thomas has only one chapter
+if [ "$1" = "Thomas" ] && [ $# -eq 2 ]; then
+    BOOK="Thomas"
+    VERSE="$2"
+    grep -i "^Thomas 1:${VERSE} " "$BIBLE"
+    exit
+fi
+
+
+# Handle numbered book names like "1 Samuel", "2 Kings", etc.
+if [[ "$1" =~ ^[0-9]+$ ]]; then
+    # Combine first argument (number) + second argument (word) into BOOK
+    BOOK="$1 $2"
+    shift 2
+    
+    # If nothing remains → print whole book
+    if [ $# -eq 0 ]; then
+        grep -i "^$BOOK " "$BIBLE"
+        exit
+    fi
+
+    # If one argument remains → it is chapter or chapter:verse
+    REF="$1"
+    if [[ "$REF" =~ ^[0-9]+:[0-9]+$ ]]; then
+        grep -i "^$BOOK $REF " "$BIBLE"
+        exit
+    else
+        grep -i "^$BOOK ${REF}:" "$BIBLE"
+        exit
+    fi
+fi
+
+
+# Case 1: one argument → entire book
+if [ $# -eq 1 ]; then
+    BOOK="$1"
+    grep -i "^$BOOK " "$BIBLE"
+    exit
+fi
+
+# Case 2: two arguments
+BOOK="$1"
+REF="$2"
+
+# If REF contains colon → specific verse
+if [[ "$REF" =~ ^[0-9]+:[0-9]+$ ]]; then
+    grep -i "^$BOOK $REF " "$BIBLE"
+    exit
+fi
+
+# Otherwise → entire chapter
+grep -i "^$BOOK ${REF}:" "$BIBLE"
